@@ -886,6 +886,16 @@
         }
       }
     },
+    "train_house_voice": {
+      "name": "Träna husets röst",
+      "description": "Gör husets egen röst i Google Colab: Chatterbox läser svenska meningar med källrösten och en Piper-röst tränas på dem. Visar en avisering med anteckningsboken och en kod. Sedan pratar alla assistenter med den.",
+      "fields": {
+        "source": {
+          "name": "Källröst",
+          "description": "recording använder inspelningen som finns i THEaiBrain; chatterbox använder Chatterbox egen röst."
+        }
+      }
+    },
     "new_owner": {
       "name": "Ny ägare",
       "description": "Glöm alla röster, allas roller och det huset har lärt sig, och börja lära om från och med nu. Används av väggskärmarnas ägarbyte."

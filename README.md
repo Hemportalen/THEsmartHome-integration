@@ -243,6 +243,10 @@ On a wall panel, **Admin › Personer › Lär känna Lisa** does it all at once
 
 **Without a computer that can train it** (THEaiBrain as an app in Home Assistant, or a computer without a graphics card), the training is done in **Google Colab**, for free on Google's graphics cards. Pressing **Optimera väckningsordet** shows a notification in Home Assistant with a link to the notebook and a code. Paste the code into the notebook and choose **Runtime → Run all**; keep the tab open for about an hour. The notebook fetches the recordings, trains, and sends the new version back to Home Assistant, which uses it only if it is better. Colab reaches Home Assistant through its address on the internet, so this needs Home Assistant Cloud or an external URL. The code works for this one training and for at most a day. The recordings of the wake word are sent to Google for the training.
 
+## The house's own voice
+
+Every assistant in the house speaks with one voice: Assist, the conversation assistant and the full-duplex conversation. The voice is made once in Google Colab, from a recording in THEaiBrain of someone who has said yes to it, or from Chatterbox's own voice. **thesmarthome.train_house_voice** shows a notification with the notebook and a code. Chatterbox Multilingual reads a few thousand Swedish sentences with that voice (the house's own sentences with its rooms and people, and sentences from Mozilla Common Voice); Whisper throws away the clips that do not say what is written, and a Piper voice is trained on the rest. The work is kept in your Google Drive, so a session that stops goes on in the next one, with the same code (valid for two weeks). A short trial comes back first, to hear it. Each version is put in Piper's folder (`/share/piper`, `sv_SE-huset-medium`), and when the full training is done every assistant that speaks with Piper gets it as its voice. The recording is sent to Google for the training.
+
 ## Things to know
 
 - The core package sets `http`, `recorder` and `logger`. If your `configuration.yaml` already sets the same options, Home Assistant reports a conflict; the repair shows the error.
