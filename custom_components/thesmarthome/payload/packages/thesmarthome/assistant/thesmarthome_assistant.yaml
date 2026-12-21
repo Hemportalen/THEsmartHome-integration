@@ -19,8 +19,10 @@
 #    http://<mac-studio>:11434. Add a conversation agent with the model, set
 #    "Control Home Assistant" to Assist, and add an AI task with the same model.
 # 3. Install the Whisper and Piper apps (Wyoming), Swedish language, and the voice
-#    sv_SE-alma-medium (Alma). The THEsmartHome integration gives Alma to every
-#    assistant with Piper that has no voice chosen.
+#    sv_SE-alma-medium (Alma) with length_scale 1.11, noise_scale 1.0 and noise_w
+#    1.2 (a little slower, livelier). The THEsmartHome integration sets these in the
+#    Piper app where they are still its own, and gives Alma to every assistant with
+#    Piper that has no voice chosen.
 # 4. Settings → Voice assistants: a pipeline in Swedish with Whisper, the Ollama
 #    agent ("Prefer handling commands locally" on, so simple commands never wait for
 #    the AI) and Piper. Make it the default and select it on each Satellite1.

@@ -19,7 +19,9 @@ This module is Home Assistant's part:
   it as its voice, so Assist, the conversation assistant and the full-duplex
   conversation all sound the same.
 - until then every assistant that speaks with Piper and has no voice of its own gets
-  Alma (sv_SE-alma-medium), the house's standard voice; the Piper app fetches it.
+  Alma (sv_SE-alma-medium), the house's standard voice; the Piper app fetches it. The
+  Piper app gets Alma and the house's tempo and liveliness (chosen by ear in the
+  conversation test: a little slower, livelier), where its settings are still its own.
 """
 
 from __future__ import annotations
@@ -44,6 +46,10 @@ from .const import DOMAIN
 _LOGGER = logging.getLogger(__name__)
 VOICE = "sv_SE-huset-medium"
 STANDARD_VOICE = "sv_SE-alma-medium"
+# The Piper app's own settings, and what the house uses instead: 90 % tempo, the most
+# varied tone and rhythm the conversation test offers.
+PIPER_SHIPPED = {"voice": "en_US-lessac-medium", "length_scale": 1.0, "noise_scale": 0.667, "noise_w": 0.333}
+PIPER_STANDARD = {"voice": STANDARD_VOICE, "length_scale": 1.11, "noise_scale": 1.0, "noise_w": 1.2}
 NOTEBOOK = (
     "https://colab.research.google.com/github/Hemportalen/THEsmartHome-apps/blob/main/theaibrain/colab/train_house_voice.ipynb"
 )
@@ -172,6 +178,33 @@ async def standard_voice(hass: HomeAssistant) -> int:
     return await set_pipelines(hass, STANDARD_VOICE, only_unset=True)
 
 
+async def standard_piper(hass: HomeAssistant) -> bool:
+    """The Piper app gets Alma, the house's tempo and liveliness: only settings nobody has changed."""
+    if "hassio" not in hass.config.components:
+        return False
+    from homeassistant.components.hassio import AddonManager, AddonState  # noqa: PLC0415
+
+    for slug in PIPER_ADDONS:
+        manager = AddonManager(hass, _LOGGER, "Piper", slug)
+        try:
+            info = await manager.async_get_addon_info()
+        except Exception as err:  # noqa: BLE001 - not installed under that name
+            _LOGGER.debug("No Piper app %s: %s", slug, err)
+            continue
+        if info.state == AddonState.NOT_INSTALLED:
+            continue
+        options = dict(info.options)
+        changes = {key: value for key, value in PIPER_STANDARD.items() if options.get(key, PIPER_SHIPPED[key]) == PIPER_SHIPPED[key]}
+        if not changes:
+            return False
+        await manager.async_set_addon_options({**options, **changes})
+        if info.state == AddonState.RUNNING:
+            await manager.async_restart_addon()
+        _LOGGER.info("The Piper app now speaks with the house's standard voice: %s", changes)
+        return True
+    return False
+
+
 def tracker(hass: HomeAssistant) -> HouseVoice:
     data = hass.data.setdefault(DOMAIN, {})
     if DATA not in data:
@@ -279,6 +312,7 @@ def register(hass: HomeAssistant) -> None:
 
     async def started(_event: Event | None = None) -> None:
         try:
+            await standard_piper(hass)
             await standard_voice(hass)
         except Exception as err:  # noqa: BLE001 - the assistants keep the voice they have
             _LOGGER.warning("Could not give the assistants the standard voice: %s", err)

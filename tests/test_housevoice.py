@@ -98,3 +98,34 @@ async def test_alma_is_the_standard_voice_until_the_house_has_its_own(hass: Home
         assert await housevoice.standard_voice(hass) == 1
     assert housevoice.STANDARD_VOICE == "sv_SE-alma-medium"
     update.assert_awaited_once_with(hass, unset, tts_voice="sv_SE-alma-medium")
+
+
+async def test_the_piper_app_gets_alma_and_the_house_tempo(hass: HomeAssistant) -> None:
+    from homeassistant.components.hassio import AddonInfo, AddonState
+
+    def info(options: dict) -> AddonInfo:
+        return AddonInfo(available=True, hostname="core-piper", options=options, state=AddonState.RUNNING, update_available=False, version="2.5.7")
+
+    hass.config.components.add("hassio")
+    manager = AsyncMock()
+    manager.async_get_addon_info.return_value = info({**housevoice.PIPER_SHIPPED, "speaker": 0, "update_voices": True})
+    with patch("homeassistant.components.hassio.AddonManager", return_value=manager):
+        assert await housevoice.standard_piper(hass) is True
+    manager.async_set_addon_options.assert_awaited_once_with(
+        {"voice": "sv_SE-alma-medium", "length_scale": 1.11, "noise_scale": 1.0, "noise_w": 1.2, "speaker": 0, "update_voices": True}
+    )
+    manager.async_restart_addon.assert_awaited_once()
+
+    # Someone chose the tempo themselves: it stays; the rest is still Piper's own.
+    manager.reset_mock()
+    manager.async_get_addon_info.return_value = info({**housevoice.PIPER_SHIPPED, "length_scale": 0.95})
+    with patch("homeassistant.components.hassio.AddonManager", return_value=manager):
+        assert await housevoice.standard_piper(hass) is True
+    assert manager.async_set_addon_options.await_args.args[0]["length_scale"] == 0.95
+
+    # Already the house's: nothing to do.
+    manager.reset_mock()
+    manager.async_get_addon_info.return_value = info(dict(housevoice.PIPER_STANDARD))
+    with patch("homeassistant.components.hassio.AddonManager", return_value=manager):
+        assert await housevoice.standard_piper(hass) is False
+    manager.async_set_addon_options.assert_not_awaited()
