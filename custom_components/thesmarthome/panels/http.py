@@ -15,7 +15,7 @@ from aiohttp import web
 from homeassistant.components.http import HomeAssistantView, StaticPathConfig
 from homeassistant.core import HomeAssistant
 
-from . import phone_input
+from . import app, phone_input
 from .const import FRONTEND_DIR, OLD_URL_BASE, PANEL_FILES_DIR, URL_BASE
 
 # What an agent from before the rename to THEsmartHome runs after updating itself.
@@ -99,6 +99,8 @@ async def async_register(hass: HomeAssistant) -> None:
     hass.http.register_view(OldPanelIndexView())
     hass.http.register_view(OldAgentView(PANEL_FILES_DIR / "agent"))
     phone_input.async_register(hass)
+    # The web app for the phones (app.py): the same UI, at /thesmarthome/.
+    await app.async_register(hass, html)
     await hass.http.async_register_static_paths(
         [
             StaticPathConfig(URL_BASE + "/assets", str(FRONTEND_DIR / "assets"), cache_headers=True),
