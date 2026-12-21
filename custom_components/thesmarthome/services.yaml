@@ -51,6 +51,16 @@ optimize_wake_word:
             - night
             - now
 
+train_house_voice:
+  fields:
+    source:
+      default: recording
+      selector:
+        select:
+          options:
+            - recording
+            - chatterbox
+
 new_owner:
 
 new_house_code:

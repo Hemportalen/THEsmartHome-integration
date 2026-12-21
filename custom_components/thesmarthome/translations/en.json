@@ -886,6 +886,16 @@
         }
       }
     },
+    "train_house_voice": {
+      "name": "Train the house's voice",
+      "description": "Make the house's own voice in Google Colab: Chatterbox reads Swedish sentences with the source voice and a Piper voice is trained on them. Shows a notification with the notebook and a code. Every assistant then speaks with it.",
+      "fields": {
+        "source": {
+          "name": "Source voice",
+          "description": "recording uses the recording kept in THEaiBrain; chatterbox uses Chatterbox's own voice."
+        }
+      }
+    },
     "new_owner": {
       "name": "New owner",
       "description": "Forget every voice, every person's role and what the house has learned, and start learning again from now on. Used by the wall panels' handover."
