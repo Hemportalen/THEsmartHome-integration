@@ -82,3 +82,19 @@ async def test_every_assistant_with_piper_gets_the_house_voice(hass: HomeAssista
     with patch.dict(sys.modules, {"homeassistant.components.assist_pipeline": fake}), patch("homeassistant.components.assist_pipeline", fake, create=True):
         assert await housevoice.set_pipelines(hass) == 1
     update.assert_awaited_once_with(hass, piper, tts_voice=housevoice.VOICE)
+
+
+async def test_alma_is_the_standard_voice_until_the_house_has_its_own(hass: HomeAssistant) -> None:
+    from types import SimpleNamespace
+    import sys
+
+    unset = SimpleNamespace(id="a", tts_engine="tts.piper", tts_voice=None)
+    chosen = SimpleNamespace(id="b", tts_engine="tts.piper", tts_voice="sv_SE-nst-medium")
+    cloud = SimpleNamespace(id="c", tts_engine="tts.home_assistant_cloud", tts_voice=None)
+    update = AsyncMock()
+    fake = SimpleNamespace(async_get_pipelines=lambda _hass: [unset, chosen, cloud], async_update_pipeline=update)
+    hass.config.components.add("assist_pipeline")
+    with patch.dict(sys.modules, {"homeassistant.components.assist_pipeline": fake}), patch("homeassistant.components.assist_pipeline", fake, create=True):
+        assert await housevoice.standard_voice(hass) == 1
+    assert housevoice.STANDARD_VOICE == "sv_SE-alma-medium"
+    update.assert_awaited_once_with(hass, unset, tts_voice="sv_SE-alma-medium")

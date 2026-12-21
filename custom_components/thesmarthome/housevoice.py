@@ -18,6 +18,8 @@ This module is Home Assistant's part:
   training is done (not after the trial) every assistant that speaks with Piper gets
   it as its voice, so Assist, the conversation assistant and the full-duplex
   conversation all sound the same.
+- until then every assistant that speaks with Piper and has no voice of its own gets
+  Alma (sv_SE-alma-medium), the house's standard voice; the Piper app fetches it.
 """
 
 from __future__ import annotations
@@ -30,7 +32,8 @@ from typing import Any
 from aiohttp import web
 from homeassistant.components import persistent_notification
 from homeassistant.components.http import HomeAssistantView
-from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import Event, HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import area_registry as ar
 import voluptuous as vol
@@ -40,6 +43,7 @@ from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 VOICE = "sv_SE-huset-medium"
+STANDARD_VOICE = "sv_SE-alma-medium"
 NOTEBOOK = (
     "https://colab.research.google.com/github/Hemportalen/THEsmartHome-apps/blob/main/theaibrain/colab/train_house_voice.ipynb"
 )
@@ -147,8 +151,8 @@ class HouseVoice:
                 _LOGGER.debug("Could not restart %s: %s", addon, err)
 
 
-async def set_pipelines(hass: HomeAssistant) -> int:
-    """Every assistant that speaks with Piper gets the house's voice."""
+async def set_pipelines(hass: HomeAssistant, voice: str = VOICE, *, only_unset: bool = False) -> int:
+    """Every assistant that speaks with Piper gets the voice (only those without a voice, if only_unset)."""
     if "assist_pipeline" not in hass.config.components:
         return 0
     from homeassistant.components import assist_pipeline  # noqa: PLC0415
@@ -156,10 +160,16 @@ async def set_pipelines(hass: HomeAssistant) -> int:
     changed = 0
     for pipeline in assist_pipeline.async_get_pipelines(hass):
         engine = pipeline.tts_engine or ""
-        if "piper" in engine and pipeline.tts_voice != VOICE:
-            await assist_pipeline.async_update_pipeline(hass, pipeline, tts_voice=VOICE)
-            changed += 1
+        if "piper" not in engine or pipeline.tts_voice == voice or (only_unset and pipeline.tts_voice):
+            continue
+        await assist_pipeline.async_update_pipeline(hass, pipeline, tts_voice=voice)
+        changed += 1
     return changed
+
+
+async def standard_voice(hass: HomeAssistant) -> int:
+    """Alma for every assistant with Piper that has no voice chosen, until the house has its own."""
+    return await set_pipelines(hass, STANDARD_VOICE, only_unset=True)
 
 
 def tracker(hass: HomeAssistant) -> HouseVoice:
@@ -266,6 +276,17 @@ def register(hass: HomeAssistant) -> None:
     if not data.get("housevoice_view"):
         hass.http.register_view(HouseVoiceView(hass))
         data["housevoice_view"] = True
+
+    async def started(_event: Event | None = None) -> None:
+        try:
+            await standard_voice(hass)
+        except Exception as err:  # noqa: BLE001 - the assistants keep the voice they have
+            _LOGGER.warning("Could not give the assistants the standard voice: %s", err)
+
+    if hass.is_running:
+        hass.async_create_task(started())
+    else:
+        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, started)
 
     async def train(call: ServiceCall) -> ServiceResponse:
         follow = tracker(hass)
