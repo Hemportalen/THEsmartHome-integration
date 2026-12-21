@@ -82,3 +82,50 @@ async def test_every_assistant_with_piper_gets_the_house_voice(hass: HomeAssista
     with patch.dict(sys.modules, {"homeassistant.components.assist_pipeline": fake}), patch("homeassistant.components.assist_pipeline", fake, create=True):
         assert await housevoice.set_pipelines(hass) == 1
     update.assert_awaited_once_with(hass, piper, tts_voice=housevoice.VOICE)
+
+
+async def test_alma_is_the_standard_voice_until_the_house_has_its_own(hass: HomeAssistant) -> None:
+    from types import SimpleNamespace
+    import sys
+
+    unset = SimpleNamespace(id="a", tts_engine="tts.piper", tts_voice=None)
+    chosen = SimpleNamespace(id="b", tts_engine="tts.piper", tts_voice="sv_SE-nst-medium")
+    cloud = SimpleNamespace(id="c", tts_engine="tts.home_assistant_cloud", tts_voice=None)
+    update = AsyncMock()
+    fake = SimpleNamespace(async_get_pipelines=lambda _hass: [unset, chosen, cloud], async_update_pipeline=update)
+    hass.config.components.add("assist_pipeline")
+    with patch.dict(sys.modules, {"homeassistant.components.assist_pipeline": fake}), patch("homeassistant.components.assist_pipeline", fake, create=True):
+        assert await housevoice.standard_voice(hass) == 1
+    assert housevoice.STANDARD_VOICE == "sv_SE-alma-medium"
+    update.assert_awaited_once_with(hass, unset, tts_voice="sv_SE-alma-medium")
+
+
+async def test_the_piper_app_gets_alma_and_the_house_tempo(hass: HomeAssistant) -> None:
+    from homeassistant.components.hassio import AddonInfo, AddonState
+
+    def info(options: dict) -> AddonInfo:
+        return AddonInfo(available=True, hostname="core-piper", options=options, state=AddonState.RUNNING, update_available=False, version="2.5.7")
+
+    hass.config.components.add("hassio")
+    manager = AsyncMock()
+    manager.async_get_addon_info.return_value = info({**housevoice.PIPER_SHIPPED, "speaker": 0, "update_voices": True})
+    with patch("homeassistant.components.hassio.AddonManager", return_value=manager):
+        assert await housevoice.standard_piper(hass) is True
+    manager.async_set_addon_options.assert_awaited_once_with(
+        {"voice": "sv_SE-alma-medium", "length_scale": 1.11, "noise_scale": 1.0, "noise_w": 1.2, "speaker": 0, "update_voices": True}
+    )
+    manager.async_restart_addon.assert_awaited_once()
+
+    # Someone chose the tempo themselves: it stays; the rest is still Piper's own.
+    manager.reset_mock()
+    manager.async_get_addon_info.return_value = info({**housevoice.PIPER_SHIPPED, "length_scale": 0.95})
+    with patch("homeassistant.components.hassio.AddonManager", return_value=manager):
+        assert await housevoice.standard_piper(hass) is True
+    assert manager.async_set_addon_options.await_args.args[0]["length_scale"] == 0.95
+
+    # Already the house's: nothing to do.
+    manager.reset_mock()
+    manager.async_get_addon_info.return_value = info(dict(housevoice.PIPER_STANDARD))
+    with patch("homeassistant.components.hassio.AddonManager", return_value=manager):
+        assert await housevoice.standard_piper(hass) is False
+    manager.async_set_addon_options.assert_not_awaited()

@@ -6,7 +6,8 @@
 #   Wake word        on the Satellite1 in each room (microWakeWord, "Hej Huset")
 #   Speech to text   Whisper (Wyoming), on the Home Assistant server
 #   Conversation     Ollama on the Mac Studio, through the Ollama integration
-#   Text to speech   Piper (Wyoming) with a Swedish voice
+#   Text to speech   Piper (Wyoming) with the house's Swedish voice: Alma
+#                    (sv_SE-alma-medium) until the house has its own
 #   Reply            the room's ceiling speakers, through Music Assistant
 #
 # Set up once in Home Assistant (these are stored in Home Assistant, not in YAML):
@@ -17,7 +18,11 @@
 # 2. Settings → Devices & services → Add integration → Ollama, with the URL
 #    http://<mac-studio>:11434. Add a conversation agent with the model, set
 #    "Control Home Assistant" to Assist, and add an AI task with the same model.
-# 3. Install the Whisper and Piper apps (Wyoming), Swedish language and voice.
+# 3. Install the Whisper and Piper apps (Wyoming), Swedish language, and the voice
+#    sv_SE-alma-medium (Alma) with length_scale 1.11, noise_scale 1.0 and noise_w
+#    1.2 (a little slower, livelier). The THEsmartHome integration sets these in the
+#    Piper app where they are still its own, and gives Alma to every assistant with
+#    Piper that has no voice chosen.
 # 4. Settings → Voice assistants: a pipeline in Swedish with Whisper, the Ollama
 #    agent ("Prefer handling commands locally" on, so simple commands never wait for
 #    the AI) and Piper. Make it the default and select it on each Satellite1.
