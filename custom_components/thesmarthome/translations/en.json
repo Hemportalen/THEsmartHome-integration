@@ -829,6 +829,14 @@
       "bt_proxy_name": {
         "name": "Bluetooth proxy name"
       }
+    },
+    "todo": {
+      "shopping_list": {
+        "name": "Shopping list"
+      },
+      "meal_plan": {
+        "name": "Meal plan"
+      }
     }
   },
   "services": {

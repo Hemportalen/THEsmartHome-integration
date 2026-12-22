@@ -135,6 +135,18 @@ LABELS: dict[str, dict[str, object]] = {
         "description": "The ventilation fan (FTX)",
         "modules": ("climate",),
     },
+    "thesmarthome_shopping_list": {
+        "name": "THEsmartHome shopping list",
+        "icon": "mdi:cart-outline",
+        "description": "Another to-do list as the app's shopping list (instead of Grocy's or the house's own)",
+        "modules": ("core",),
+    },
+    "thesmarthome_meal_plan": {
+        "name": "THEsmartHome meal plan",
+        "icon": "mdi:silverware-fork-knife",
+        "description": "Another to-do list as the app's dinners, a dinner per due date (instead of Grocy's or the house's own)",
+        "modules": ("core",),
+    },
     "thesmarthome_floor_heating_pump": {
         "name": "THEsmartHome floor heating pump",
         "icon": "mdi:pump",

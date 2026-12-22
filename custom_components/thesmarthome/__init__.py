@@ -29,7 +29,7 @@ from homeassistant.helpers.check_config import async_check_ha_config_file
 from homeassistant.helpers.start import async_at_started
 import voluptuous as vol
 
-from . import colab, companions, get_to_know, housevoice, new_owner, voice_id, weather_station
+from . import colab, companions, food, get_to_know, housevoice, new_owner, voice_id, weather_station
 from .brain_link import BrainError, BrainLink
 from .const import (
     ALL_MODULES,
@@ -67,7 +67,7 @@ from .devices import async_apply_name_and_area, async_link_device, device_for_ma
 from .wallswitch import CONF_WALLSWITCH, WallSwitchManager, legacy_settings
 
 DATA_MANAGER = "wallswitch_manager"
-HOUSE_PLATFORMS = [Platform.BUTTON, Platform.CONVERSATION, Platform.SENSOR, Platform.STT]
+HOUSE_PLATFORMS = [Platform.BUTTON, Platform.CONVERSATION, Platform.SENSOR, Platform.STT, Platform.TODO]
 DATA_USERS = "manager_users"
 
 _LOGGER = logging.getLogger(__name__)
@@ -132,6 +132,7 @@ async def _async_setup_house(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     get_to_know.register(hass)
     colab.register(hass)
     housevoice.register(hass)
+    food.register(hass)
     wake_word = get_to_know.optimizer(hass)
     entry.async_on_unload(wake_word.stop)
     hass.async_create_task(wake_word.resume())

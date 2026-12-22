@@ -66,6 +66,27 @@ LABEL_ROLES = {
     "pool_pump": "thesmarthome_pool_pump",
     "pool_heater": "thesmarthome_pool_heater",
     "ventilation": "thesmarthome_ventilation",
+    # Mat in the app: the shopping list and the week's dinners (to-do lists, a dinner
+    # is an item with its day as due date).
+    "shopping_list": "thesmarthome_shopping_list",
+    "meal_plan": "thesmarthome_meal_plan",
+}
+
+# Mat: a list labelled for it, else Grocy's when Grocy runs, else the house's own (food.py).
+FOOD_OWN = {"shopping_list": "thesmarthome_shopping_list", "meal_plan": "thesmarthome_meal_plan"}
+
+# Grocy (the grocy integration, github.com/iamkarlson/grocy): its entities by the end of
+# their unique ID ("<entry id><key>"). The pantry roles are what is expiring, expired, past
+# best-before and missing, and the recipes.
+GROCY_ROLES = {
+    ("todo", "shopping_list"): "shopping_list",
+    ("todo", "meal_plan"): "meal_plan",
+    ("binary_sensor", "expiring_products"): "pantry_expiring",
+    ("binary_sensor", "expired_products"): "pantry_expired",
+    ("binary_sensor", "overdue_products"): "pantry_overdue",
+    ("binary_sensor", "missing_products"): "pantry_missing",
+    ("sensor", "stock"): "pantry_stock",
+    ("sensor", "recipes"): "grocy_recipes",
 }
 
 PRESENCE_CLASSES = {"occupancy", "presence", "motion"}
@@ -140,6 +161,8 @@ def build_house(hass: HomeAssistant) -> dict[str, Any]:
         if e.device_id and not e.disabled_by and split_entity_id(e.entity_id)[0] == "vacuum"
     }
     vacuum_parts = _vacuum_parts(entities, vacuum_devices)
+    food_own: dict[str, str] = {}
+    grocy: dict[str, str] = {}
 
     for entry in entities.entities.values():
         if entry.disabled_by or entry.hidden_by or entry.entity_category:
@@ -153,6 +176,14 @@ def build_house(hass: HomeAssistant) -> dict[str, Any]:
         for role, label in LABEL_ROLES.items():
             if label in labels:
                 house[role].append(entry.entity_id)
+        if entry.platform == "grocy" and entry.unique_id:
+            for (d, key), role in GROCY_ROLES.items():
+                if domain == d and entry.unique_id.endswith(key) and role not in grocy:
+                    grocy[role] = entry.entity_id
+        if domain == "todo" and entry.platform == "thesmarthome":
+            for role, unique_id in FOOD_OWN.items():
+                if entry.unique_id == unique_id:
+                    food_own[role] = entry.entity_id
         if domain == "sensor":
             for role, label in STATION_LABELS.items():
                 if label in labels:
@@ -234,6 +265,13 @@ def build_house(hass: HomeAssistant) -> dict[str, Any]:
         area_of[entry.entity_id] = area
         if domain in ("camera", "event", "button", "image") or (domain == "binary_sensor" and dc == "door"):
             names[entry.entity_id] = _display_name(hass, entry, devices, areas)
+
+    for role, entity_id in grocy.items():
+        if not house.get(role):
+            house[role] = [entity_id]
+    for role, entity_id in food_own.items():
+        if not house.get(role):
+            house[role] = [entity_id]
 
     for role, (domain, platform, unique_id) in PACKAGE_ENTITIES.items():
         if entity_id := entities.async_get_entity_id(domain, platform, unique_id):
