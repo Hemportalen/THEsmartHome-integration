@@ -2765,15 +2765,15 @@ ${c.remove?l`<button class="p-pillbtn small" @click=${c.remove}>Ta bort</button>
 </li>`;return l`
 ${Cs("Mat",s.source==="grocy"?"Från Grocy":"Matsedel, recept och inköpslista",t)}
 ${s.hasPlan?l`
-<div class="p-card p-tonight">
+<div class="p-card p-meals">
+<div class="p-row-head"><b>Middagar</b><span>${s.planEditable?"Tryck på en dag för att ändra":"Planeras i Grocy"}</span></div>
+<div class="p-tonight">
 <span class="p-eyebrow">Ikväll</span>
 ${a.edit?l`<input class="p-input" aria-label="Middag idag" .value=${s.tonight} placeholder="Vad blir det till middag?" @keydown=${ms(a.save,a.cancel)} @blur=${c=>a.save(c.target.value)} autofocus>`:l`
 <b>${s.tonight||"Inget planerat än"}</b>
 ${a.canEdit?l`<button class="p-pillbtn small" @click=${a.startEdit}>${s.tonight?"Ändra":"Planera middag"}</button>`:h}`}
 </div>
-
-<div class="p-card p-week">
-<div class="p-row-head"><b>Veckans middagar</b><span>${s.planEditable?"Tryck på en dag för att ändra":"Planeras i Grocy"}</span></div>
+<div class="p-week">
 <ul class="p-days">${s.days.slice(1).map(c=>l`
 <li>${c.edit?l`
 <span class="p-day"><b>${c.label}</b><small>${c.sub}</small></span>
@@ -2785,6 +2785,7 @@ ${je("chev",18)}
 </button>`:l`
 <span class="p-day"><b>${c.label}</b><small>${c.sub}</small></span>
 <span class="p-dish ${c.dish?"":"none"}">${c.dish||"Inget planerat"}</span>`}</li>`)}</ul>
+</div>
 </div>`:h}
 
 ${s.hasList?l`
