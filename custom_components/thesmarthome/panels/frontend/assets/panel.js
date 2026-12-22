@@ -2683,10 +2683,9 @@ ${aa(e.pic)}
 </button>
 ${e.corner||h}
 </div>`,Fo=(e,t)=>{const s=e.roomTiles||[],a=s.filter(r=>r.on).length,n=[];n.push({pic:"sak",title:"Säkerhet",sub:e.alarmChip?.label,press:()=>t.go("sak")}),n.push({pic:"ljus",title:"Ljus",sub:a?a+" av "+s.length+" rum tända":"Allt släckt",press:()=>t.go("rum"),on:a>0}),n.push({pic:"klimat",title:"Klimat",sub:e.indoor+"° inne · "+e.outTemp+"° ute",press:()=>t.go("rum")}),e.has?.door&&n.push({pic:"dorr",title:"Ytterdörr",sub:e.doorBadge?.long,press:e.doorBadge?.ask,aria:e.doorBadge?.aria}),e.has?.gate&&n.push({pic:"grind",title:"Grind",sub:(e.gate?.label||"").replace(/^Grind /,"").replace(/^./,r=>r.toUpperCase()),press:e.gate?.ask,aria:e.gate?.label}),e.has?.shutters&&n.push({pic:"markis",title:e.tr?.shutters,sub:(e.shutter?.aria||"").split(": ")[1]||"",press:e.shutter?.ask,aria:e.shutter?.aria});for(const r of e.qk?.show?e.qk.items||[]:[])n.push({pic:Ao[r.key]||"el",title:r.label,sub:r.key==="el"?"Pris, förbrukning och sol":r.key==="garage"?e.qk.garageState:"",press:r.open});const o=e.phoneMenu||[];for(const r of["spot","pool","hus"])o.indexOf(r)>=0&&n.push({pic:ks[r],title:e.navNames?.[r],sub:ia[r],press:()=>t.open(r)});return o.indexOf("ai")>=0&&n.push({pic:"ai",title:"Assistent",sub:"Fråga eller be om något",press:()=>t.go("ai")}),l`
-<div class="p-top"><span class="p-eyebrow">${Po()}</span></div>
+<div class="p-top"><span class="p-eyebrow">${Po()}</span><svg class="p-logo" viewBox="0 0 512 512" width="48" height="48" role="img" aria-label="${e.panelName}">${_o}</svg></div>
 <h1 class="p-hello">${e.viewTitle}</h1>
 <div class="p-home">
-<svg class="p-home-ic" viewBox="0 0 512 512" width="48" height="48" aria-hidden="true">${_o}</svg>
 <span class="p-home-tx"><b>${e.panelName}</b><span>${e.tr?.weather}</span></span>
 <span class="p-home-temp">${e.indoor}°</span>
 </div>
