@@ -176,6 +176,12 @@ The wall panels and the TVs with THEtv are THEsmartHome devices, each with its o
 
 **Moving from THEhomeDisplay.** Up to version 0.12 the panels and TVs were a separate integration, THEhomeDisplay, that THEsmartHome copied into `custom_components`. With 0.13 THEsmartHome removes it and asks for one restart; after it, every panel and TV is listed under THEsmartHome with the same devices, entity IDs, rooms, names, settings, house code and Admin PIN, and the TVs keep their login and power button. The panels need no new install.
 
+## The house's app on the phones
+
+The wall panels' UI is also a web app for the phones, called what the house is called (Home Assistant's name for the home; change it on the admin panel under **Huset › Husets namn**). Open **http://homeassistant.local:8123/thesmarthome/** in the phone's browser, log in with your own Home Assistant account, and add it to the home screen (Safari: Share › *Lägg till på hemskärmen*; Chrome: *Installera app*). It gets the house's name and icon and opens in full screen, without an app store. The phone shows the house as the panels do, at the phone's size; it has no panel of its own, so no screen saver and no panel volume or screen buttons.
+
+The microphone, notifications (Home Assistant's HTML5 push notifications) and use outside the home need Home Assistant over https, for example with Home Assistant Cloud or a domain of your own.
+
 ## Everything Presence Pro
 
 The [Everything Presence Pro](https://docs.everythingsmart.io/s/products/doc/everything-presence-pro-nh3fIXmow9) from Everything Smart Technology sees who is in a room and where. ESPHome talks to it; THEsmartHome gives it a row, and the wall panels set it up by touch:

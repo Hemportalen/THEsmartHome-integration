@@ -829,6 +829,14 @@
       "bt_proxy_name": {
         "name": "Namn på Bluetooth-proxy"
       }
+    },
+    "todo": {
+      "shopping_list": {
+        "name": "Inköpslista"
+      },
+      "meal_plan": {
+        "name": "Matsedel"
+      }
     }
   },
   "services": {

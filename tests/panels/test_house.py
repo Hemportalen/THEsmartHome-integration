@@ -155,3 +155,35 @@ async def test_station_labels(hass: HomeAssistant) -> None:
     house = build_house(hass)["house"]
     assert house["ecowitt_temperature"][0] == "sensor.netatmo_ute"
     assert house["ecowitt_wind"] == ["sensor.netatmo_vind"]
+
+
+async def test_food_lists(hass: HomeAssistant) -> None:
+    """Mat in the app: the house's own lists, unless another list is labelled for it."""
+    ent = er.async_get(hass)
+    ent.async_get_or_create("todo", "thesmarthome", "thesmarthome_shopping_list", suggested_object_id="thesmarthome_shopping_list")
+    ent.async_get_or_create("todo", "thesmarthome", "thesmarthome_meal_plan", suggested_object_id="thesmarthome_meal_plan")
+    ent.async_get_or_create("todo", "shopping_list", "list", suggested_object_id="shopping_list")
+    house = build_house(hass)["house"]
+    assert house["shopping_list"] == ["todo.thesmarthome_shopping_list"]
+    assert house["meal_plan"] == ["todo.thesmarthome_meal_plan"]
+    # A list labelled for it wins.
+    ent.async_update_entity("todo.shopping_list", labels={"thesmarthome_shopping_list"})
+    house = build_house(hass)["house"]
+    assert house["shopping_list"] == ["todo.shopping_list"]
+
+
+async def test_grocy(hass: HomeAssistant) -> None:
+    """When Grocy runs its shopping list and meal plan win over the house's own; its pantry sensors are found."""
+    ent = er.async_get(hass)
+    ent.async_get_or_create("todo", "thesmarthome", "thesmarthome_shopping_list", suggested_object_id="thesmarthome_shopping_list")
+    ent.async_get_or_create("todo", "grocy", "abc123shopping_list", suggested_object_id="grocy_shopping_list")
+    ent.async_get_or_create("todo", "grocy", "abc123meal_plan", suggested_object_id="grocy_meal_plan")
+    ent.async_get_or_create("binary_sensor", "grocy", "abc123expiring_products", suggested_object_id="grocy_expiring_products")
+    ent.async_get_or_create("binary_sensor", "grocy", "abc123missing_products", suggested_object_id="grocy_missing_products")
+    ent.async_get_or_create("sensor", "grocy", "abc123stock", suggested_object_id="grocy_stock")
+    house = build_house(hass)["house"]
+    assert house["shopping_list"] == ["todo.grocy_shopping_list"]
+    assert house["meal_plan"] == ["todo.grocy_meal_plan"]
+    assert house["pantry_expiring"] == ["binary_sensor.grocy_expiring_products"]
+    assert house["pantry_missing"] == ["binary_sensor.grocy_missing_products"]
+    assert house["pantry_stock"] == ["sensor.grocy_stock"]

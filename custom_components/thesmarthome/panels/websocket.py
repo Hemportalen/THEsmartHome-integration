@@ -37,6 +37,8 @@ The UI runs as the panel user (not an administrator) and gets:
                                  and set it up (only while unlocked)
   thesmarthome_panels/admin/keepalive  the admin panel on a computer: someone is working there,
                                  so admin stays unlocked another ten minutes (only while unlocked)
+  thesmarthome_panels/admin/set_home_name  the house's name: Home Assistant's name for the home,
+                                 which the web app on the phones is called (only while unlocked)
   thesmarthome_panels/admin/openai_get, /admin/openai_set, /admin/openai_use  the OpenAI key:
                                  sets up ChatGPT in Home Assistant, and lets it write the
                                  suggestions (see openai_key.py; only while unlocked)
@@ -53,7 +55,8 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant.components import websocket_api
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.const import EVENT_CORE_CONFIG_UPDATE
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 from homeassistant.util import dt as dt_util
@@ -142,6 +145,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_openai_get,
         ws_openai_set,
         ws_openai_use,
+        ws_set_home_name,
     ):
         websocket_api.async_register_command(hass, handler)
         _register_old_name(hass, handler)
@@ -190,7 +194,11 @@ def _payload(hass: HomeAssistant) -> dict[str, Any]:
     }
     from .plates import recent  # noqa: PLC0415
 
+    from .app import home_name  # noqa: PLC0415
+
     return {
+        # The house's name: what the web app on the phones is called.
+        "home_name": home_name(hass),
         "settings": data[DATA_STORE].public(),
         "house": data[DATA_HOUSE].model,
         "agents": agents,
@@ -280,7 +288,16 @@ def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection
     def push(_panel_id: str | None = None) -> None:
         connection.send_message(websocket_api.event_message(msg["id"], _payload(hass)))
 
-    unsubs = [async_dispatcher_connect(hass, SIGNAL_SETTINGS, push), async_dispatcher_connect(hass, SIGNAL_HANDLED, push)]
+    @callback
+    def renamed(_event: Event) -> None:
+        push()
+
+    unsubs = [
+        async_dispatcher_connect(hass, SIGNAL_SETTINGS, push),
+        async_dispatcher_connect(hass, SIGNAL_HANDLED, push),
+        # The house's name changed (here or in Home Assistant's settings).
+        hass.bus.async_listen(EVENT_CORE_CONFIG_UPDATE, renamed),
+    ]
     connection.subscriptions[msg["id"]] = lambda: [u() for u in unsubs]
     connection.send_result(msg["id"])
     push()
@@ -1166,3 +1183,17 @@ def ws_openai_use(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
         connection.send_result(msg["id"], await openai_key.async_use(hass, msg["use"]))
 
     hass.async_create_task(use())
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/admin/set_home_name", vol.Required("name"): vol.All(str, vol.Strip, vol.Length(min=1, max=40))}
+)
+@_admin
+def ws_set_home_name(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The house's name is Home Assistant's name for the home, so it is the same everywhere."""
+
+    async def save() -> None:
+        await hass.config.async_update(location_name=msg["name"])
+        connection.send_result(msg["id"], {"name": hass.config.location_name})
+
+    hass.async_create_task(save())
